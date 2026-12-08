@@ -40,14 +40,14 @@
   "people": [
     {
       "id": "webots-president",
-      "name": "Seth Evans",
-      "role": "WeBots President",
+      "name": "Seth Evans, Aleksandar Jamina",
+      "role": "WE Bots Presidents",
       "teamId": "governance",
       "level": "L6",
       "hiring": false,
-      "seniorLeadership": true,
+      "seniorLeadership": false,
       "description": "Vision, priorities, university relationships, final decisions",
-      "discordUsername": "",
+      "discordUsername": "sevans87, blazio700",
       "discordId": "",
       "email": ""
     },
@@ -67,8 +67,8 @@
     },
     {
       "id": "vp-external-affairs",
-      "name": "Nevin",
-      "role": "VP Sponsorships",
+      "name": "Nevin Katkic",
+      "role": "VP Partnerships",
       "teamId": "webots-business",
       "level": "L5",
       "managerId": "webots-president",
