@@ -6,7 +6,7 @@ Independent organization charts for [WE Bots](https://webotsuwo.github.io/club-r
 
 See [Editing and permissions](EDITING.md) for editor setup, people, categories, shared subteams, draft recovery, and publishing.
 
-Rows are derived from reporting relationships. Top-level roles form a forest, so a president and faculty advisor can sit beside each other without an invented reporting line. Each other position has one manager; circular reporting is rejected. No manual ranks, seniority flags, particular titles, root counts or real-world rosters are required.
+Charts open with every branch expanded and the full chart fitted to the available screen space, including on mobile. Rows are derived from reporting relationships. Top-level roles form a forest, so a president and faculty advisor can sit beside each other without an invented reporting line. Each other position has one manager; circular reporting is rejected. No manual ranks, seniority flags, particular titles, root counts or real-world rosters are required.
 
 A role can contain several people, each with their own name, email, Discord username, and optional Discord profile ID. Empty assignment lists mean an unassigned role. Role cards have a fixed size; longer people lists scroll within the card. Hiring is independent of assignment.
 

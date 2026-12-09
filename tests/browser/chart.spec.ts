@@ -542,6 +542,71 @@ test("unsafe HTML stays text and public fallback works during a GitHub outage", 
     await page.evaluate(() => (window as any).chartInjected),
   ).toBeUndefined();
 });
+for (const club of ["webots", "chrc"] as const)
+  test(
+    club + " opens fully expanded and fits every role and subteam on screen",
+    async ({ page }) => {
+      const { records } = await setup(page);
+      const chart = records[club];
+      for (let index = 0; index < 12; index++) {
+        chart.people.push(
+          createRole({
+            id: "wide-branch-" + index,
+            role: "Example branch " + index,
+            managerId: "root",
+          }),
+        );
+      }
+      validateChart(chart);
+      const expectWholeChart = async () => {
+        await expect(page.locator(".person-card")).toHaveCount(
+          chart.people.length,
+        );
+        await expect(page.locator(".subteam-bubble")).toHaveCount(
+          chart.subteams.length,
+        );
+        await expect
+          .poll(() =>
+            page.locator(".chart-scroll").evaluate((frame) => {
+              const bounds = frame.getBoundingClientRect();
+              return Array.from(
+                frame.querySelectorAll(".person-card, .subteam-bubble"),
+              ).every((node) => {
+                const rect = node.getBoundingClientRect();
+                return (
+                  rect.width > 0 &&
+                  rect.height > 0 &&
+                  rect.left >= bounds.left - 1 &&
+                  rect.top >= bounds.top - 1 &&
+                  rect.right <= bounds.right + 1 &&
+                  rect.bottom <= bounds.bottom + 1
+                );
+              });
+            }),
+          )
+          .toBe(true);
+      };
+      for (const viewport of [
+        { width: 1440, height: 960 },
+        { width: 1440, height: 500 },
+        { width: 390, height: 844 },
+      ]) {
+        await page.setViewportSize(viewport);
+        await page.goto("/" + club + "/org-structure/");
+        await expectWholeChart();
+        if (viewport.width >= 600) {
+          await page.getByLabel("Collapse branches").click();
+          await expect
+            .poll(() => page.locator(".person-card").count())
+            .toBeLessThan(chart.people.length);
+        }
+        await page.getByLabel("Zoom in", { exact: true }).click();
+        await page.reload();
+        await expectWholeChart();
+      }
+    },
+  );
+
 for (const club of ["webots", "chrc"])
   test(club + " stays usable on mobile and in embeds", async ({ page }) => {
     await setup(page);
