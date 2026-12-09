@@ -28,7 +28,7 @@ import {
 import { layoutChart } from "./layout";
 
 type Camera = { x: number; y: number; zoom: number };
-const clamp = (zoom: number) => Math.max(0.15, Math.min(2.5, zoom));
+const clamp = (zoom: number) => Math.max(0.001, Math.min(2.5, zoom));
 export default function Chart({
   data,
   editable,
@@ -42,16 +42,7 @@ export default function Chart({
 }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
-  const [collapsed, setCollapsed] = useState(
-    () =>
-      new Set(
-        data.people
-          .filter(
-            (r) => r.managerId && data.people.some((c) => c.managerId === r.id),
-          )
-          .map((r) => r.id),
-      ),
-  );
+  const [collapsed, setCollapsed] = useState(() => new Set<string>());
   const [viewport, setViewport] = useState({ width: 1000, height: 650 });
   const [camera, setCamera] = useState<Camera>({ x: 0, y: 0, zoom: 0.85 });
   const [dragging, setDragging] = useState(false);
@@ -152,38 +143,18 @@ export default function Chart({
     cameraRef.current = next;
     setCamera(next);
   }, []);
-  const fit = useCallback(
-    (readable = false) => {
-      const fitted = Math.min(
-        1,
-        (viewport.width - 48) / layout.width,
-        (viewport.height - 42) / layout.height,
-      );
-      const zoom = readable
-        ? viewport.width < 600
-          ? Math.max(0.85, fitted)
-          : layout.width <= 1600
-            ? clamp(fitted)
-            : Math.max(0.7, fitted)
-        : clamp(fitted);
-      const primary =
-        layout.nodes.find(
-          (n) => n.role && data.people.some((p) => p.managerId === n.id),
-        ) ?? layout.nodes[0];
-      const x =
-        readable && zoom > fitted && primary
-          ? viewport.width / 2 - (primary.x + primary.width / 2) * zoom
-          : (viewport.width - layout.width * zoom) / 2;
-      moveCamera({
-        zoom,
-        x,
-        y: readable
-          ? 18
-          : Math.max(18, (viewport.height - layout.height * zoom) / 2),
-      });
-    },
-    [viewport, layout, data.people, moveCamera],
-  );
+  const fit = useCallback(() => {
+    const zoom = Math.min(
+      1,
+      Math.max(1, viewport.width - 48) / layout.width,
+      Math.max(1, viewport.height - 42) / layout.height,
+    );
+    moveCamera({
+      zoom,
+      x: (viewport.width - layout.width * zoom) / 2,
+      y: (viewport.height - layout.height * zoom) / 2,
+    });
+  }, [viewport, layout, moveCamera]);
   useEffect(() => {
     const element = viewportRef.current;
     if (!element) return;
@@ -199,7 +170,7 @@ export default function Chart({
   // Refit after layout changes, without moving the view on every text keystroke.
   const layoutKey = layout.nodes.map((n) => n.id + ":" + n.height).join(",");
   useEffect(() => {
-    fit(true);
+    fit();
   }, [layoutKey, viewport.width, viewport.height, category, query]);
   useEffect(() => {
     if (!editable) return;
