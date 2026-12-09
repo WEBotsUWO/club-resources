@@ -35,11 +35,19 @@
       "description": "Competition leadership, priorities, and partnerships",
       "teamId": "governance",
       "hiring": false,
-      "assignees": []
+      "assignees": [
+        {
+          "id": "1cbbcbd6-8d0c-4a11-bee6-92f682377938",
+          "name": "Angelina Sivabalan",
+          "email": "",
+          "discordUsername": "",
+          "discordId": ""
+        }
+      ]
     },
     {
       "id": "vp-comp",
-      "role": "VP Comp",
+      "role": "VP Competition",
       "description": "Competition format, rules, and event delivery",
       "teamId": "competition",
       "managerId": "chrc-president",
@@ -47,7 +55,7 @@
       "assignees": [
         {
           "id": "vp-comp-assignee",
-          "name": "Zainab ",
+          "name": "Zainab Siddiqui",
           "email": "",
           "discordUsername": "",
           "discordId": ""
@@ -56,7 +64,7 @@
     },
     {
       "id": "vp-logistics-1",
-      "role": "VP Comp",
+      "role": "VP Competition",
       "description": "Venue, equipment, and event operations",
       "teamId": "competition",
       "managerId": "chrc-president",
@@ -64,24 +72,7 @@
       "assignees": [
         {
           "id": "vp-logistics-1-assignee",
-          "name": "Arnov",
-          "email": "",
-          "discordUsername": "",
-          "discordId": ""
-        }
-      ]
-    },
-    {
-      "id": "vp-logistics-2",
-      "role": "VP Logistics",
-      "description": "Volunteer coordination and event scheduling",
-      "teamId": "logistics",
-      "managerId": "chrc-president",
-      "hiring": false,
-      "assignees": [
-        {
-          "id": "vp-logistics-2-assignee",
-          "name": "Angelina",
+          "name": "Arnav Munipati ",
           "email": "",
           "discordUsername": "",
           "discordId": ""
@@ -90,7 +81,7 @@
     },
     {
       "id": "vp-social-media",
-      "role": "VP Marketing",
+      "role": "VP Social Media",
       "description": "Social channels, content, and announcements",
       "teamId": "media",
       "managerId": "chrc-president",
@@ -98,7 +89,7 @@
       "assignees": [
         {
           "id": "vp-social-media-assignee",
-          "name": "Adison",
+          "name": "Adison Seo",
           "email": "",
           "discordUsername": "",
           "discordId": ""
@@ -115,12 +106,28 @@
       "assignees": [
         {
           "id": "vp-outreach-assignee",
-          "name": "Arpitha",
+          "name": "Arpitha Kochiyanil",
           "email": "",
           "discordUsername": "",
           "discordId": ""
         }
       ]
+    },
+    {
+      "id": "432e3e58-4a67-4492-8532-5ee889909917",
+      "role": "Founder",
+      "description": "",
+      "assignees": [
+        {
+          "id": "4f573a49-4a4c-4327-ab0f-687452c10f1d",
+          "name": "Seth Evans",
+          "email": "",
+          "discordUsername": "",
+          "discordId": ""
+        }
+      ],
+      "teamId": "governance",
+      "hiring": false
     }
   ]
 }
