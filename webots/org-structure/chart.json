@@ -1,9 +1,9 @@
 {
-  "version": 1,
+  "version": 2,
   "teams": [
     {
       "id": "governance",
-      "name": "Leadership",
+      "name": "WE Bots",
       "color": "#ffb84d"
     },
     {
@@ -28,7 +28,7 @@
     },
     {
       "id": "webots-chrc-team",
-      "name": "WeBots CHRC Team",
+      "name": "CHRC Robot Arm Build Team",
       "color": "#ff8a5b"
     },
     {
@@ -37,173 +37,247 @@
       "color": "#67e8d1"
     }
   ],
+  "subteams": [
+    {
+      "id": "business-members",
+      "name": "Business team members",
+      "teamId": "webots-business",
+      "parentIds": [
+        "vp-operations-people",
+        "vp-external-affairs",
+        "vp-social-media"
+      ]
+    },
+    {
+      "id": "josh-members",
+      "name": "Project JOSH team members",
+      "teamId": "project-josh",
+      "parentIds": [
+        "josh-mechanical",
+        "josh-electrical",
+        "josh-software-controls"
+      ]
+    },
+    {
+      "id": "arm-members",
+      "name": "Robot arm team members",
+      "teamId": "webots-chrc-team",
+      "parentIds": [
+        "comp-hardware",
+        "comp-software-controls",
+        "49371dd3-3572-4846-959c-7b6806335613"
+      ]
+    }
+  ],
   "people": [
     {
       "id": "webots-president",
-      "name": "Seth Evans, Aleksandar Jamina",
-      "role": "WE Bots Presidents",
-      "teamId": "governance",
-      "level": "L6",
-      "hiring": false,
-      "seniorLeadership": false,
+      "role": "President",
       "description": "Vision, priorities, university relationships, final decisions",
-      "discordUsername": "sevans87, blazio700",
-      "discordId": "",
-      "email": ""
+      "teamId": "governance",
+      "hiring": false,
+      "assignees": [
+        {
+          "id": "seth-evans",
+          "name": "Seth Evans",
+          "discordUsername": "sevans87",
+          "discordId": "",
+          "email": ""
+        },
+        {
+          "id": "aleksandar-jamina",
+          "name": "Aleksandar Jamina",
+          "discordUsername": "blazio700",
+          "discordId": "",
+          "email": ""
+        }
+      ]
+    },
+    {
+      "id": "faculty-advisor",
+      "role": "Faculty Advisor",
+      "description": "Faculty guidance and university support",
+      "assignees": [],
+      "teamId": "governance",
+      "hiring": false
     },
     {
       "id": "vp-operations-people",
-      "name": "",
       "role": "VP Operations",
-      "teamId": "webots-ops",
-      "level": "L5",
+      "description": "Club operations, administration, rooms, records, and member support",
+      "teamId": "webots-business",
       "managerId": "webots-president",
       "hiring": true,
-      "seniorLeadership": true,
-      "description": "Club operations, administration, rooms, records, and member support",
-      "discordUsername": "",
-      "discordId": "",
-      "email": ""
+      "assignees": []
     },
     {
       "id": "vp-external-affairs",
-      "name": "Nevin Katkic",
       "role": "VP Partnerships",
+      "description": "Sponsor relationships, grants, fundraising, and partner deliverables",
       "teamId": "webots-business",
-      "level": "L5",
       "managerId": "webots-president",
       "hiring": false,
-      "seniorLeadership": true,
-      "description": "Sponsor relationships, grants, fundraising, and partner deliverables",
-      "discordUsername": "",
-      "discordId": "",
-      "email": ""
+      "assignees": [
+        {
+          "id": "vp-external-affairs-assignee",
+          "name": "Nevin Katkic",
+          "email": "",
+          "discordUsername": "",
+          "discordId": ""
+        }
+      ]
     },
     {
       "id": "vp-social-media",
-      "name": "",
       "role": "VP Social Media",
-      "teamId": "webots-marketing",
-      "level": "L5",
+      "description": "Social strategy, content, public updates, and club communications",
+      "teamId": "webots-business",
       "managerId": "webots-president",
       "hiring": true,
-      "seniorLeadership": true,
-      "description": "Social strategy, content, public updates, and club communications",
-      "discordUsername": "",
-      "discordId": "",
-      "email": ""
+      "assignees": []
     },
     {
       "id": "project-josh-pm",
-      "name": "Jaylen",
-      "role": "Director of Engineering - Project JOSH",
+      "role": "Director of Engineering",
+      "description": "Long-term humanoid roadmap, milestones, reviews",
       "teamId": "project-josh",
-      "level": "L5",
       "managerId": "webots-president",
       "hiring": false,
-      "seniorLeadership": true,
-      "description": "Long-term humanoid roadmap, milestones, reviews",
-      "discordUsername": "",
-      "discordId": "",
-      "email": ""
+      "assignees": [
+        {
+          "id": "project-josh-pm-assignee",
+          "name": "Jaylen",
+          "email": "",
+          "discordUsername": "",
+          "discordId": ""
+        }
+      ]
     },
     {
       "id": "webots-chrc-team-pm",
-      "name": "Nick & Ryan",
-      "role": "Director of Engineering - CHRC Team",
+      "role": "Director of Engineering",
+      "description": "Competition robot scope, build plan, readiness",
       "teamId": "webots-chrc-team",
-      "level": "L5",
       "managerId": "webots-president",
       "hiring": false,
-      "seniorLeadership": true,
-      "description": "Competition robot scope, build plan, readiness",
-      "discordUsername": "",
-      "discordId": "",
-      "email": ""
+      "assignees": [
+        {
+          "id": "nick-arm-director",
+          "name": "Nick",
+          "email": "",
+          "discordUsername": "",
+          "discordId": ""
+        },
+        {
+          "id": "ryan-arm-director",
+          "name": "Ryan",
+          "email": "",
+          "discordUsername": "",
+          "discordId": ""
+        }
+      ]
     },
     {
       "id": "josh-mechanical",
-      "name": "Isabella",
       "role": "Mechanical Lead",
+      "description": "Structure, CAD, actuator integration, manufacturing",
       "teamId": "project-josh",
-      "level": "L4",
       "managerId": "project-josh-pm",
       "hiring": false,
-      "seniorLeadership": false,
-      "description": "Structure, CAD, actuator integration, manufacturing",
-      "discordUsername": "",
-      "discordId": "",
-      "email": ""
+      "assignees": [
+        {
+          "id": "josh-mechanical-assignee",
+          "name": "Isabella",
+          "email": "",
+          "discordUsername": "",
+          "discordId": ""
+        }
+      ]
     },
     {
       "id": "josh-electrical",
-      "name": "Sohan",
       "role": "Electrical Lead",
+      "description": "Power, batteries, wiring, sensors, safety circuits",
       "teamId": "project-josh",
-      "level": "L4",
       "managerId": "project-josh-pm",
       "hiring": false,
-      "seniorLeadership": false,
-      "description": "Power, batteries, wiring, sensors, safety circuits",
-      "discordUsername": "",
-      "discordId": "",
-      "email": ""
+      "assignees": [
+        {
+          "id": "josh-electrical-assignee",
+          "name": "Sohan",
+          "email": "",
+          "discordUsername": "",
+          "discordId": ""
+        }
+      ]
     },
     {
       "id": "josh-software-controls",
-      "name": "Samuel",
       "role": "Software Lead",
+      "description": "Controls, simulation, ROS/software architecture",
       "teamId": "project-josh",
-      "level": "L4",
       "managerId": "project-josh-pm",
       "hiring": false,
-      "seniorLeadership": false,
-      "description": "Controls, simulation, ROS/software architecture",
-      "discordUsername": "",
-      "discordId": "",
-      "email": ""
+      "assignees": [
+        {
+          "id": "josh-software-controls-assignee",
+          "name": "Samuel",
+          "email": "",
+          "discordUsername": "",
+          "discordId": ""
+        }
+      ]
     },
     {
       "id": "comp-hardware",
-      "name": "Sanad",
       "role": "Mechanical Lead",
+      "description": "Mechanical, electrical, packaging, field reliability",
       "teamId": "webots-chrc-team",
-      "level": "L4",
       "managerId": "webots-chrc-team-pm",
       "hiring": false,
-      "seniorLeadership": false,
-      "description": "Mechanical, electrical, packaging, field reliability",
-      "discordUsername": "",
-      "discordId": "",
-      "email": ""
+      "assignees": [
+        {
+          "id": "comp-hardware-assignee",
+          "name": "Sanad",
+          "email": "",
+          "discordUsername": "",
+          "discordId": ""
+        }
+      ]
     },
     {
       "id": "comp-software-controls",
-      "name": "Marcellus",
       "role": "Electrical Lead",
+      "description": "Electrical, power, sensors, hardware integration",
       "teamId": "webots-chrc-team",
-      "level": "L4",
       "managerId": "webots-chrc-team-pm",
       "hiring": false,
-      "seniorLeadership": false,
-      "description": "Electrical, power, sensors, hardware integration",
-      "discordUsername": "",
-      "discordId": "",
-      "email": ""
+      "assignees": [
+        {
+          "id": "comp-software-controls-assignee",
+          "name": "Marcellus",
+          "email": "",
+          "discordUsername": "",
+          "discordId": ""
+        }
+      ]
     },
     {
       "id": "49371dd3-3572-4846-959c-7b6806335613",
-      "name": "Samuel",
       "role": "Software lead",
       "description": "Controls, teleoperation, software integration",
-      "discordUsername": "",
-      "discordId": "",
-      "email": "",
       "teamId": "webots-chrc-team",
-      "level": "L4",
       "managerId": "webots-chrc-team-pm",
       "hiring": false,
-      "seniorLeadership": false
+      "assignees": [
+        {
+          "id": "49371dd3-3572-4846-959c-7b6806335613-assignee",
+          "name": "Samuel",
+          "email": "",
+          "discordUsername": "",
+          "discordId": ""
+        }
+      ]
     }
   ]
 }

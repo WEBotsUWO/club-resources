@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "teams": [
     {
       "id": "governance",
@@ -27,89 +27,100 @@
       "color": "#f7d154"
     }
   ],
+  "subteams": [],
   "people": [
     {
       "id": "chrc-president",
       "role": "CHRC President",
-      "teamId": "governance",
       "description": "Competition leadership, priorities, and partnerships",
-      "name": "",
-      "discordUsername": "",
-      "discordId": "",
-      "email": "",
-      "level": "L6",
+      "teamId": "governance",
       "hiring": false,
-      "seniorLeadership": true
+      "assignees": []
     },
     {
       "id": "vp-comp",
       "role": "VP Comp",
-      "teamId": "competition",
       "description": "Competition format, rules, and event delivery",
-      "name": "Zainab ",
-      "discordUsername": "",
-      "discordId": "",
-      "email": "",
-      "level": "L5",
+      "teamId": "competition",
       "managerId": "chrc-president",
       "hiring": false,
-      "seniorLeadership": true
+      "assignees": [
+        {
+          "id": "vp-comp-assignee",
+          "name": "Zainab ",
+          "email": "",
+          "discordUsername": "",
+          "discordId": ""
+        }
+      ]
     },
     {
       "id": "vp-logistics-1",
       "role": "VP Comp",
-      "teamId": "competition",
       "description": "Venue, equipment, and event operations",
-      "name": "Arnov",
-      "discordUsername": "",
-      "discordId": "",
-      "email": "",
-      "level": "L5",
+      "teamId": "competition",
       "managerId": "chrc-president",
       "hiring": false,
-      "seniorLeadership": true
+      "assignees": [
+        {
+          "id": "vp-logistics-1-assignee",
+          "name": "Arnov",
+          "email": "",
+          "discordUsername": "",
+          "discordId": ""
+        }
+      ]
     },
     {
       "id": "vp-logistics-2",
       "role": "VP Logistics",
-      "teamId": "logistics",
       "description": "Volunteer coordination and event scheduling",
-      "name": "Angelina",
-      "discordUsername": "",
-      "discordId": "",
-      "email": "",
-      "level": "L5",
+      "teamId": "logistics",
       "managerId": "chrc-president",
       "hiring": false,
-      "seniorLeadership": true
+      "assignees": [
+        {
+          "id": "vp-logistics-2-assignee",
+          "name": "Angelina",
+          "email": "",
+          "discordUsername": "",
+          "discordId": ""
+        }
+      ]
     },
     {
       "id": "vp-social-media",
       "role": "VP Marketing",
-      "teamId": "media",
       "description": "Social channels, content, and announcements",
-      "name": "Adison",
-      "discordUsername": "",
-      "discordId": "",
-      "email": "",
-      "level": "L5",
+      "teamId": "media",
       "managerId": "chrc-president",
       "hiring": false,
-      "seniorLeadership": true
+      "assignees": [
+        {
+          "id": "vp-social-media-assignee",
+          "name": "Adison",
+          "email": "",
+          "discordUsername": "",
+          "discordId": ""
+        }
+      ]
     },
     {
       "id": "vp-outreach",
       "role": "VP Outreach",
-      "teamId": "outreach",
       "description": "University relationships, teams, and partnerships",
-      "name": "Arpitha",
-      "discordUsername": "",
-      "discordId": "",
-      "email": "",
-      "level": "L5",
+      "teamId": "outreach",
       "managerId": "chrc-president",
       "hiring": false,
-      "seniorLeadership": true
+      "assignees": [
+        {
+          "id": "vp-outreach-assignee",
+          "name": "Arpitha",
+          "email": "",
+          "discordUsername": "",
+          "discordId": ""
+        }
+      ]
     }
   ]
 }

@@ -7,7 +7,6 @@ import {
   type CSSProperties,
   type PointerEvent,
 } from "react";
-import { stratify, tree } from "d3-hierarchy";
 import {
   Copy,
   Mail,
@@ -16,25 +15,20 @@ import {
   Minus,
   Plus,
   Search,
-  ShieldCheck,
-  UserRound,
+  Users,
   X,
+  ArrowUpRight,
 } from "lucide-react";
 import {
   discordProfile,
   emailLink,
+  type Assignee,
   type ChartData,
-  type Person,
 } from "./model";
+import { layoutChart } from "./layout";
 
-const WIDTH = 320;
-const HEIGHT = 236;
-const MIN_ZOOM = 0.15;
-const MAX_ZOOM = 3;
-const clampZoom = (zoom: number) =>
-  Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
 type Camera = { x: number; y: number; zoom: number };
-
+const clamp = (zoom: number) => Math.max(0.15, Math.min(2.5, zoom));
 export default function Chart({
   data,
   editable,
@@ -47,20 +41,19 @@ export default function Chart({
   onSelect: (id: string) => void;
 }) {
   const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
   const [collapsed, setCollapsed] = useState(
     () =>
       new Set(
         data.people
           .filter(
-            (person) =>
-              person.managerId &&
-              data.people.some((child) => child.managerId === person.id),
+            (r) => r.managerId && data.people.some((c) => c.managerId === r.id),
           )
-          .map((person) => person.id),
+          .map((r) => r.id),
       ),
   );
   const [viewport, setViewport] = useState({ width: 1000, height: 650 });
-  const [camera, setCamera] = useState<Camera>({ x: 0, y: 0, zoom: 0.7 });
+  const [camera, setCamera] = useState<Camera>({ x: 0, y: 0, zoom: 0.85 });
   const [dragging, setDragging] = useState(false);
   const viewportRef = useRef<HTMLDivElement>(null);
   const cameraRef = useRef(camera);
@@ -71,143 +64,164 @@ export default function Chart({
     camera: Camera;
     moved: boolean;
   } | null>(null);
-  const query = search.trim().toLowerCase();
   const byId = useMemo(
-    () => new Map(data.people.map((person) => [person.id, person])),
+    () => new Map(data.people.map((p) => [p.id, p])),
     [data.people],
   );
+  const query = search.trim().toLowerCase();
+
   useEffect(() => {
     if (!editable) return;
+    setCategory("");
     setCollapsed((current) => {
       const next = new Set(current);
-      let parent = byId.get(selected)?.managerId;
-      while (parent) {
-        next.delete(parent);
-        parent = byId.get(parent)?.managerId;
+      const subteam = data.subteams.find((s) => s.id === selected);
+      const parents = subteam
+        ? subteam.parentIds
+        : [byId.get(selected)?.managerId];
+      for (let parent of parents) {
+        while (parent) {
+          next.delete(parent);
+          parent = byId.get(parent)?.managerId;
+        }
       }
-      if (next.size === current.size) return current;
-      return next;
+      return next.size === current.size ? current : next;
     });
-  }, [selected, editable, byId]);
-  const matches = useMemo(
-    () =>
-      new Set(
-        data.people
-          .filter((person) =>
-            [
-              person.name,
-              person.role,
-              person.description,
-              person.discordUsername,
-            ].some((value) => value.toLowerCase().includes(query)),
-          )
-          .map((person) => person.id),
-      ),
-    [data.people, query],
-  );
+  }, [selected, editable, byId, data.subteams]);
 
-  const visible = useMemo(
-    () =>
-      data.people.filter((person) => {
-        if (query) {
-          if (matches.has(person.id)) return true;
-          return [...matches].some((id) => {
-            let ancestor = byId.get(id)?.managerId;
-            while (ancestor) {
-              if (ancestor === person.id) return true;
-              ancestor = byId.get(ancestor)?.managerId;
-            }
-            return false;
-          });
-        }
-        let manager = person.managerId;
-        while (manager) {
-          if (collapsed.has(manager)) return false;
-          manager = byId.get(manager)?.managerId;
-        }
-        return true;
-      }),
-    [data.people, byId, query, matches, collapsed],
-  );
-
-  const layout = useMemo(() => {
-    if (!visible.length)
-      return {
-        nodes: [],
-        links: [],
-        width: WIDTH,
-        height: HEIGHT,
-        origin: WIDTH / 2,
-      };
-    const root = stratify<Person>()
-      .id((person) => person.id)
-      .parentId((person) => person.managerId)(visible);
-    const hierarchy = tree<Person>()
-      .nodeSize([WIDTH + 38, HEIGHT + 70])
-      .separation((a, b) => (a.parent === b.parent ? 1 : 1.12))(root);
-    const nodes = hierarchy.descendants();
-    const min = Math.min(...nodes.map((node) => node.x));
-    const max = Math.max(...nodes.map((node) => node.x));
-    return {
-      nodes,
-      links: hierarchy.links(),
-      width: max - min + WIDTH,
-      height: Math.max(...nodes.map((node) => node.y)) + HEIGHT,
-      origin: WIDTH / 2 - min,
+  const visibleIds = useMemo(() => {
+    const ids = new Set<string>();
+    const ancestors = (id: string) => {
+      let role = byId.get(id);
+      while (role) {
+        ids.add(role.id);
+        role = role.managerId ? byId.get(role.managerId) : undefined;
+      }
     };
-  }, [visible]);
-
+    if (query || category) {
+      for (const role of data.people) {
+        if (
+          (!category || role.teamId === category) &&
+          (!query ||
+            [
+              role.role,
+              role.description,
+              ...role.assignees.flatMap((a) => [
+                a.name,
+                a.discordUsername,
+                a.email,
+              ]),
+            ].some((v) => v.toLowerCase().includes(query)))
+        )
+          ancestors(role.id);
+      }
+      for (const subteam of data.subteams) {
+        if (
+          (!category || subteam.teamId === category) &&
+          (!query || subteam.name.toLowerCase().includes(query))
+        ) {
+          ids.add(subteam.id);
+          subteam.parentIds.forEach(ancestors);
+        }
+      }
+    } else {
+      for (const role of data.people) {
+        let parent = role.managerId;
+        let hidden = false;
+        while (parent) {
+          if (collapsed.has(parent)) {
+            hidden = true;
+            break;
+          }
+          parent = byId.get(parent)?.managerId;
+        }
+        if (!hidden) ids.add(role.id);
+      }
+      for (const subteam of data.subteams) {
+        if (subteam.parentIds.some((p) => ids.has(p) && !collapsed.has(p)))
+          ids.add(subteam.id);
+      }
+    }
+    return ids;
+  }, [data, byId, query, category, collapsed]);
+  const layout = useMemo(
+    () => layoutChart(data, visibleIds),
+    [data, visibleIds],
+  );
   const moveCamera = useCallback((next: Camera) => {
     cameraRef.current = next;
     setCamera(next);
   }, []);
-
   const fit = useCallback(
     (readable = false) => {
-      const mobile = readable && viewport.width < 600;
-      const zoom = mobile
-        ? 0.85
-        : Math.min(
-            1,
-            clampZoom(
-              Math.min(
-                (viewport.width - 56) / layout.width,
-                (viewport.height - 64) / layout.height,
-              ),
-            ),
-          );
+      const fitted = Math.min(
+        1,
+        (viewport.width - 48) / layout.width,
+        (viewport.height - 42) / layout.height,
+      );
+      const zoom = readable
+        ? viewport.width < 600
+          ? Math.max(0.85, fitted)
+          : layout.width <= 1600
+            ? clamp(fitted)
+            : Math.max(0.7, fitted)
+        : clamp(fitted);
+      const primary =
+        layout.nodes.find(
+          (n) => n.role && data.people.some((p) => p.managerId === n.id),
+        ) ?? layout.nodes[0];
+      const x =
+        readable && zoom > fitted && primary
+          ? viewport.width / 2 - (primary.x + primary.width / 2) * zoom
+          : (viewport.width - layout.width * zoom) / 2;
       moveCamera({
         zoom,
-        x: (viewport.width - layout.width * zoom) / 2,
-        y: mobile
-          ? 28
-          : Math.max(28, (viewport.height - layout.height * zoom) / 2),
+        x,
+        y: readable
+          ? 18
+          : Math.max(18, (viewport.height - layout.height * zoom) / 2),
       });
     },
-    [viewport, layout.width, layout.height, moveCamera],
+    [viewport, layout, data.people, moveCamera],
   );
-
   useEffect(() => {
     const element = viewportRef.current;
     if (!element) return;
-    const observer = new ResizeObserver(([entry]) => {
+    const observer = new ResizeObserver(([entry]) =>
       setViewport({
         width: entry.contentRect.width,
         height: entry.contentRect.height,
-      });
-    });
+      }),
+    );
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-
+  // Refit after layout changes, without moving the view on every text keystroke.
+  const layoutKey = layout.nodes.map((n) => n.id + ":" + n.height).join(",");
   useEffect(() => {
     fit(true);
-  }, [fit]);
-
+  }, [layoutKey, viewport.width, viewport.height, category, query]);
+  useEffect(() => {
+    if (!editable) return;
+    const node = layout.nodes.find((n) => n.id === selected);
+    if (!node) return;
+    const current = cameraRef.current;
+    let y = current.y;
+    if (
+      node.y * current.zoom + y < 12 ||
+      (node.y + node.height) * current.zoom + y > viewport.height - 20
+    )
+      y = 24 - node.y * current.zoom;
+    moveCamera({
+      ...current,
+      x: viewport.width / 2 - (node.x + node.width / 2) * current.zoom,
+      y,
+    });
+  }, [selected, editable]);
   const zoomAt = useCallback(
     (factor: number, x: number, y: number) => {
       const current = cameraRef.current;
-      const zoom = clampZoom(current.zoom * factor);
+      const zoom = clamp(current.zoom * factor);
       moveCamera({
         zoom,
         x: x - ((x - current.x) * zoom) / current.zoom,
@@ -216,11 +230,14 @@ export default function Chart({
     },
     [moveCamera],
   );
-
   useEffect(() => {
     const element = viewportRef.current;
     if (!element) return;
     const wheel = (event: WheelEvent) => {
+      const people = (event.target as Element).closest<HTMLElement>(
+        ".role-assignees",
+      );
+      if (people && people.scrollHeight > people.clientHeight + 1) return;
       event.preventDefault();
       const rect = element.getBoundingClientRect();
       zoomAt(
@@ -232,11 +249,10 @@ export default function Chart({
     element.addEventListener("wheel", wheel, { passive: false });
     return () => element.removeEventListener("wheel", wheel);
   }, [zoomAt]);
-
   function startPan(event: PointerEvent<HTMLDivElement>) {
     if (
       event.button !== 0 ||
-      (event.target as Element).closest("button, a, input")
+      (event.target as Element).closest("button, a, input, .role-assignees")
     )
       return;
     pointer.current = {
@@ -250,8 +266,8 @@ export default function Chart({
   function pan(event: PointerEvent<HTMLDivElement>) {
     const state = pointer.current;
     if (!state || state.id !== event.pointerId) return;
-    const dx = event.clientX - state.x;
-    const dy = event.clientY - state.y;
+    const dx = event.clientX - state.x,
+      dy = event.clientY - state.y;
     if (Math.abs(dx) + Math.abs(dy) > 5) {
       state.moved = true;
       setDragging(true);
@@ -267,7 +283,6 @@ export default function Chart({
     if (event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
     setDragging(false);
-    // Keep the moved flag through the click following pointerup.
     window.setTimeout(() => {
       pointer.current = null;
     }, 0);
@@ -280,100 +295,111 @@ export default function Chart({
       return next;
     });
   }
+  const usedCategories = data.teams.filter((t) =>
+    [...data.people, ...data.subteams].some((n) => n.teamId === t.id),
+  );
 
   return (
-    <section className="chart-stage" aria-label="Organizational structure tree">
+    <section
+      className="chart-stage"
+      aria-label="Organizational structure graph"
+    >
       <div className="chart-toolbar">
         <label className="search-control">
           <Search size={16} />
           <input
             aria-label="Search by name or role"
-            placeholder="Search name or role"
+            placeholder="Find a person, role or team"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(e) => setSearch(e.target.value)}
           />
           {search && (
-            <button
-              title="Clear search"
-              aria-label="Clear search"
-              onClick={() => setSearch("")}
-            >
-              <X size={15} />
+            <button aria-label="Clear search" onClick={() => setSearch("")}>
+              <X size={14} />
             </button>
           )}
         </label>
         <div className="tree-actions">
           <button
             className="icon-button"
-            title="Expand all branches"
             aria-label="Expand all branches"
+            title="Expand all"
             onClick={() => setCollapsed(new Set())}
           >
-            <Plus size={17} />
+            <Plus size={16} />
           </button>
           <button
             className="icon-button"
-            title="Collapse branches"
             aria-label="Collapse branches"
+            title="Collapse branches"
             onClick={() =>
               setCollapsed(
                 new Set(
-                  data.people
-                    .filter((person) => person.managerId)
-                    .map((person) => person.id),
+                  data.people.filter((r) => r.managerId).map((r) => r.id),
                 ),
               )
             }
           >
-            <Minus size={17} />
+            <Minus size={16} />
           </button>
         </div>
-        <div className="chart-legend">
-          <span className="legend-executive">
-            <ShieldCheck size={14} />
-            Executive
-          </span>
-          <span>Department color</span>
-        </div>
+        <span className="toolbar-spacer" />
         <div className="zoom-control">
           <button
-            title="Zoom out"
             aria-label="Zoom out"
             onClick={() =>
               zoomAt(1 / 1.2, viewport.width / 2, viewport.height / 2)
             }
           >
-            <Minus size={16} />
+            <Minus size={15} />
           </button>
           <span>{Math.round(camera.zoom * 100)}%</span>
           <button
-            title="Zoom in"
             aria-label="Zoom in"
             onClick={() => zoomAt(1.2, viewport.width / 2, viewport.height / 2)}
           >
-            <Plus size={16} />
+            <Plus size={15} />
           </button>
         </div>
         <button
-          className="icon-button"
-          title="Fit chart"
+          className="fit-button"
           aria-label="Fit chart"
           onClick={() => fit()}
         >
-          <Maximize size={17} />
+          <Maximize size={14} />
+          <span>Fit all</span>
         </button>
       </div>
+      <div className="category-strip" aria-label="Filter categories">
+        <button
+          className={!category ? "is-active" : ""}
+          onClick={() => setCategory("")}
+        >
+          All categories
+        </button>
+        {usedCategories.map((t) => (
+          <button
+            key={t.id}
+            className={category === t.id ? "is-active" : ""}
+            aria-pressed={category === t.id}
+            onClick={() => setCategory(category === t.id ? "" : t.id)}
+          >
+            <i style={{ background: t.color }} />
+            {t.name}
+          </button>
+        ))}
+      </div>
       <div
-        className={`chart-scroll ${dragging ? "is-panning" : ""}`}
+        className={"chart-scroll " + (dragging ? "is-panning" : "")}
         ref={viewportRef}
         onPointerDown={startPan}
         onPointerMove={pan}
         onPointerUp={endPan}
         onPointerCancel={endPan}
       >
-        {!visible.length && (
+        {!visibleIds.size && (
           <div className="empty-state" role="status">
-            No matching names or roles.
+            No matching people, roles or teams.
           </div>
         )}
         <svg
@@ -383,126 +409,223 @@ export default function Chart({
           aria-label="Org chart"
         >
           <g
-            transform={`translate(${camera.x}, ${camera.y}) scale(${camera.zoom}) translate(${layout.origin}, ${HEIGHT / 2})`}
+            transform={
+              "translate(" +
+              camera.x +
+              "," +
+              camera.y +
+              ") scale(" +
+              camera.zoom +
+              ")"
+            }
           >
             {layout.links.map(({ source, target }) => {
-              const y1 = source.y + HEIGHT / 2;
-              const y2 = target.y - HEIGHT / 2;
+              const x1 = source.x + source.width / 2,
+                y1 = source.y + source.height,
+                x2 = target.x + target.width / 2,
+                y2 = target.y;
               return (
                 <path
-                  key={target.id}
-                  className="org-link"
-                  d={`M ${source.x} ${y1} C ${source.x} ${(y1 + y2) / 2}, ${target.x} ${(y1 + y2) / 2}, ${target.x} ${y2}`}
+                  key={source.id + ":" + target.id}
+                  data-source={source.id}
+                  data-target={target.id}
+                  className={
+                    "org-link " + (target.subteam ? "is-members-link" : "")
+                  }
+                  d={
+                    "M " +
+                    x1 +
+                    " " +
+                    y1 +
+                    " C " +
+                    x1 +
+                    " " +
+                    (y1 + 35) +
+                    ", " +
+                    x2 +
+                    " " +
+                    (y2 - 35) +
+                    ", " +
+                    x2 +
+                    " " +
+                    y2
+                  }
                 />
               );
             })}
             {layout.nodes.map((node) => {
-              const person = node.data;
-              const team = data.teams.find(
-                (item) => item.id === person.teamId,
-              )!;
-              const rgb = team.color
-                .slice(1)
-                .match(/.{2}/g)!
-                .map((part) => parseInt(part, 16))
-                .join(",");
-              const reports = data.people.filter(
-                (item) => item.managerId === person.id,
-              ).length;
+              const item = node.role ?? node.subteam!;
+              const team = data.teams.find((t) => t.id === item.teamId)!;
+              const style = { "--team-color": team.color } as CSSProperties;
+              if (node.subteam)
+                return (
+                  <foreignObject
+                    key={node.id}
+                    x={node.x}
+                    y={node.y}
+                    width={node.width}
+                    height={node.height}
+                  >
+                    <article
+                      className={
+                        "subteam-bubble " +
+                        (editable && selected === node.id ? "is-selected" : "")
+                      }
+                      style={style}
+                      data-subteam-id={node.id}
+                    >
+                      <Users size={17} />
+                      <span title={node.subteam.name}>{node.subteam.name}</span>
+                      {editable && (
+                        <button
+                          className="card-select"
+                          aria-label={"Edit subteam " + node.subteam.name}
+                          onClick={() => onSelect(node.id)}
+                        />
+                      )}
+                    </article>
+                  </foreignObject>
+                );
+              const role = node.role!;
+              const reports =
+                data.people.filter((r) => r.managerId === role.id).length +
+                data.subteams.filter((s) => s.parentIds.includes(role.id))
+                  .length;
               return (
                 <foreignObject
-                  key={person.id}
-                  x={node.x - WIDTH / 2}
-                  y={node.y - HEIGHT / 2}
-                  width={WIDTH}
-                  height={HEIGHT}
+                  key={node.id}
+                  x={node.x}
+                  y={node.y}
+                  width={node.width}
+                  height={node.height}
                 >
                   <article
-                    data-role-id={person.id}
-                    className={`person-card ${editable && selected === person.id ? "is-selected" : ""} ${person.seniorLeadership ? "is-senior-leadership" : ""} ${reports ? "has-children" : ""} ${query && matches.has(person.id) ? "is-search-match" : ""}`}
-                    style={
-                      {
-                        "--team-color": team.color,
-                        "--team-rgb": rgb,
-                      } as CSSProperties
-                    }
+                    className={[
+                      "person-card",
+                      editable && selected === role.id ? "is-selected" : "",
+                      role.hiring ? "is-hiring" : "",
+                    ].join(" ")}
+                    style={style}
+                    data-role-id={role.id}
                   >
                     {editable && (
                       <button
                         className="card-select"
-                        aria-label={`Edit ${person.role}${person.name ? `, ${person.name}` : ""}`}
+                        aria-label={"Edit " + role.role}
                         onClick={() => {
-                          if (!pointer.current?.moved) onSelect(person.id);
+                          if (!pointer.current?.moved) onSelect(role.id);
                         }}
                       />
                     )}
                     <div className="card-badge-row">
                       <span className="team-pill" title={team.name}>
-                        <span />
+                        <i />
                         {team.name}
                       </span>
-                      {person.seniorLeadership && (
-                        <span
-                          className="senior-badge"
-                          title="Senior leadership"
-                        >
-                          <ShieldCheck size={12} />
-                          Executive
+                      {role.hiring && (
+                        <span className="hiring-badge">
+                          <span />
+                          Hiring
                         </span>
                       )}
                     </div>
-                    <div className="person-main">
-                      <h3 title={person.role}>{person.role}</h3>
-                      <p title={person.description}>{person.description}</p>
-                    </div>
-                    <div className="person-contact">
-                      <UserRound size={16} />
-                      <span
-                        className={
-                          person.name
-                            ? "assignee-name"
-                            : "assignee-name is-vacant"
+                    <h3
+                      className="role-title"
+                      title={
+                        role.role +
+                        (role.description ? " — " + role.description : "")
+                      }
+                    >
+                      {role.role}
+                    </h3>
+                    <div
+                      className="role-assignees"
+                      onClick={(event) => {
+                        if (
+                          editable &&
+                          !(event.target as Element).closest("a,button")
+                        )
+                          onSelect(role.id);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.target !== event.currentTarget) return;
+                        if (event.key === "End" || event.key === "Home") {
+                          event.preventDefault();
+                          event.currentTarget.scrollTop =
+                            event.key === "End"
+                              ? event.currentTarget.scrollHeight
+                              : 0;
                         }
-                        title={person.name || "Unassigned"}
-                      >
-                        {person.name || "Unassigned"}
-                      </span>
-                      <ContactIcons person={person} />
+                      }}
+                      tabIndex={role.assignees.length ? 0 : undefined}
+                      aria-label={"People assigned to " + role.role}
+                    >
+                      {role.assignees.length ? (
+                        role.assignees.map((person) => (
+                          <div
+                            key={person.id}
+                            className="assignee"
+                            data-person-id={person.id}
+                          >
+                            <span className="assignee-name" title={person.name}>
+                              {person.name || "Add a name"}
+                            </span>
+                            <ContactIcons person={person} />
+                          </div>
+                        ))
+                      ) : (
+                        <div
+                          className={
+                            "vacant-name " + (role.hiring ? "is-open" : "")
+                          }
+                        >
+                          {role.hiring ? "Open position" : "Unassigned"}
+                          {role.hiring && <ArrowUpRight size={18} />}
+                        </div>
+                      )}
                     </div>
                     <div className="person-meta">
-                      <span className="level-pill">{person.level}</span>
-                      <span>{reports} reports</span>
-                      {person.hiring && <strong>Hiring</strong>}
+                      {role.assignees.length > 2 && (
+                        <span className="people-count">
+                          {role.assignees.length} people · scroll
+                        </span>
+                      )}
+                      {reports > 0 && !query && !category && (
+                        <button
+                          className="expand-toggle"
+                          aria-label={
+                            (collapsed.has(role.id) ? "Expand " : "Collapse ") +
+                            role.role +
+                            " branch"
+                          }
+                          onClick={() => toggle(role.id)}
+                        >
+                          {reports}{" "}
+                          {collapsed.has(role.id) ? (
+                            <Plus size={12} />
+                          ) : (
+                            <Minus size={12} />
+                          )}
+                        </button>
+                      )}
                     </div>
-                    {reports > 0 && !query && (
-                      <button
-                        className="expand-toggle"
-                        title={`${collapsed.has(person.id) ? "Expand" : "Collapse"} branch`}
-                        aria-label={`${collapsed.has(person.id) ? "Expand" : "Collapse"} ${person.role} branch`}
-                        onClick={() => toggle(person.id)}
-                      >
-                        {collapsed.has(person.id) ? (
-                          <Plus size={16} />
-                        ) : (
-                          <Minus size={16} />
-                        )}
-                      </button>
-                    )}
                   </article>
                 </foreignObject>
               );
             })}
           </g>
         </svg>
+        <div className="canvas-hint">
+          Drag to explore <span>·</span> Scroll to zoom
+        </div>
       </div>
     </section>
   );
 }
-
-function ContactIcons({ person }: { person: Person }) {
+function ContactIcons({ person }: { person: Assignee }) {
   const [copyStatus, setCopyStatus] = useState("");
-  const discord = discordProfile(person.discordId);
-  const email = emailLink(person.email);
+  const discord = discordProfile(person.discordId),
+    email = emailLink(person.email);
   async function copyUsername() {
     try {
       await navigator.clipboard.writeText(person.discordUsername);
@@ -510,7 +633,7 @@ function ContactIcons({ person }: { person: Person }) {
     } catch {
       setCopyStatus(person.discordUsername);
     }
-    window.setTimeout(() => setCopyStatus(""), 3500);
+    window.setTimeout(() => setCopyStatus(""), 3000);
   }
   return (
     <div className="contact-icons">
@@ -519,36 +642,28 @@ function ContactIcons({ person }: { person: Person }) {
           href={discord}
           target="_blank"
           rel="noopener noreferrer"
-          title={`Discord: ${person.discordUsername || person.name || person.role}`}
-          aria-label={`Discord profile for ${person.name || person.role}`}
+          title={person.discordUsername || "Discord profile"}
+          aria-label={"Discord profile for " + person.name}
         >
-          <MessageCircle size={16} />
+          <MessageCircle size={14} />
         </a>
       ) : person.discordUsername ? (
         <button
           onClick={copyUsername}
-          title={`Copy Discord username: ${person.discordUsername}`}
-          aria-label={`Copy Discord username: ${person.discordUsername}`}
+          title={person.discordUsername}
+          aria-label={"Copy Discord username for " + person.name}
         >
-          <Copy size={16} />
+          <Copy size={13} />
         </button>
-      ) : (
-        <span className="contact-unavailable" title="Discord not added">
-          <MessageCircle size={16} />
-        </span>
-      )}
-      {email ? (
+      ) : null}
+      {email && (
         <a
           href={email}
           title={person.email}
-          aria-label={`Email ${person.name || person.role}`}
+          aria-label={"Email " + person.name}
         >
-          <Mail size={16} />
+          <Mail size={14} />
         </a>
-      ) : (
-        <span className="contact-unavailable" title="Email not added">
-          <Mail size={16} />
-        </span>
       )}
       {copyStatus && (
         <span className="copy-status" role="status">
