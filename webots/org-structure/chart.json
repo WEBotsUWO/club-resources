@@ -7,19 +7,9 @@
       "color": "#ffb84d"
     },
     {
-      "id": "webots-ops",
-      "name": "Operations",
-      "color": "#67e8d1"
-    },
-    {
       "id": "webots-business",
       "name": "Business",
       "color": "#80d66b"
-    },
-    {
-      "id": "webots-marketing",
-      "name": "Marketing",
-      "color": "#7aa7ff"
     },
     {
       "id": "project-josh",
@@ -30,17 +20,12 @@
       "id": "webots-chrc-team",
       "name": "CHRC Robot Arm Build Team",
       "color": "#ff8a5b"
-    },
-    {
-      "id": "d7dea515-e24d-45f9-b2c8-3a408953afb4",
-      "name": "New department",
-      "color": "#67e8d1"
     }
   ],
   "subteams": [
     {
       "id": "business-members",
-      "name": "Business team members",
+      "name": "Business Team Members",
       "teamId": "webots-business",
       "parentIds": [
         "vp-operations-people",
@@ -50,21 +35,49 @@
     },
     {
       "id": "josh-members",
-      "name": "Project JOSH team members",
+      "name": "JOSH - Mechanical Team Members",
       "teamId": "project-josh",
       "parentIds": [
-        "josh-mechanical",
-        "josh-electrical",
-        "josh-software-controls"
+        "josh-mechanical"
       ]
     },
     {
       "id": "arm-members",
-      "name": "Robot arm team members",
+      "name": "Robot Arm Build Team - Mechanical Team Members",
       "teamId": "webots-chrc-team",
       "parentIds": [
-        "comp-hardware",
-        "comp-software-controls",
+        "comp-hardware"
+      ]
+    },
+    {
+      "id": "76b4be2d-86ae-404c-8d0c-f1a771750925",
+      "name": "JOSH - Electrical Team Memebrs",
+      "teamId": "project-josh",
+      "parentIds": [
+        "josh-electrical"
+      ]
+    },
+    {
+      "id": "ef65f383-40f8-46a5-97d7-dc9355e447a3",
+      "name": "JOSH - Software Team Members",
+      "teamId": "project-josh",
+      "parentIds": [
+        "josh-software-controls"
+      ]
+    },
+    {
+      "id": "015b5f6d-170f-4480-a50d-604d63f515a0",
+      "name": "Robot Arm Build Team - Electrical Team Members",
+      "teamId": "webots-chrc-team",
+      "parentIds": [
+        "comp-software-controls"
+      ]
+    },
+    {
+      "id": "938baad6-54b8-42b7-bcb0-d0cfc90dc387",
+      "name": "Robot Arm Build Team - Software Team Members",
+      "teamId": "webots-chrc-team",
+      "parentIds": [
         "49371dd3-3572-4846-959c-7b6806335613"
       ]
     }
@@ -80,16 +93,16 @@
         {
           "id": "seth-evans",
           "name": "Seth Evans",
-          "discordUsername": "sevans87",
+          "discordUsername": "sethje103",
           "discordId": "",
-          "email": ""
+          "email": "sevans87@uwo.ca"
         },
         {
           "id": "aleksandar-jamina",
           "name": "Aleksandar Jamina",
           "discordUsername": "blazio700",
           "discordId": "",
-          "email": ""
+          "email": "ajamina@uwo.ca"
         }
       ]
     },
@@ -97,7 +110,15 @@
       "id": "faculty-advisor",
       "role": "Faculty Advisor",
       "description": "Faculty guidance and university support",
-      "assignees": [],
+      "assignees": [
+        {
+          "id": "606a98b5-cdba-42fd-a3e6-c6c080789c12",
+          "name": "Eugen Porter",
+          "email": "",
+          "discordUsername": "dr2.71828vil",
+          "discordId": ""
+        }
+      ],
       "teamId": "governance",
       "hiring": false
     },
@@ -122,7 +143,14 @@
           "id": "vp-external-affairs-assignee",
           "name": "Nevin Katkic",
           "email": "",
-          "discordUsername": "",
+          "discordUsername": "nev3569",
+          "discordId": ""
+        },
+        {
+          "id": "c4d85c37-a0ca-4fd5-a955-db427418b783",
+          "name": "Trevor Li",
+          "email": "",
+          "discordUsername": "tli6322",
           "discordId": ""
         }
       ]
@@ -138,7 +166,7 @@
     },
     {
       "id": "project-josh-pm",
-      "role": "Director of Engineering",
+      "role": "Engineering Director",
       "description": "Long-term humanoid roadmap, milestones, reviews",
       "teamId": "project-josh",
       "managerId": "webots-president",
@@ -146,16 +174,16 @@
       "assignees": [
         {
           "id": "project-josh-pm-assignee",
-          "name": "Jaylen",
+          "name": "Jaylen Cheung",
           "email": "",
-          "discordUsername": "",
+          "discordUsername": "jlen",
           "discordId": ""
         }
       ]
     },
     {
       "id": "webots-chrc-team-pm",
-      "role": "Director of Engineering",
+      "role": "Engineering Director",
       "description": "Competition robot scope, build plan, readiness",
       "teamId": "webots-chrc-team",
       "managerId": "webots-president",
@@ -163,16 +191,16 @@
       "assignees": [
         {
           "id": "nick-arm-director",
-          "name": "Nick",
+          "name": "Nick Heron",
           "email": "",
-          "discordUsername": "",
+          "discordUsername": "wizardmonkey1169",
           "discordId": ""
         },
         {
           "id": "ryan-arm-director",
-          "name": "Ryan",
+          "name": "Ryan Jin",
           "email": "",
-          "discordUsername": "",
+          "discordUsername": "an.roi",
           "discordId": ""
         }
       ]
@@ -187,9 +215,9 @@
       "assignees": [
         {
           "id": "josh-mechanical-assignee",
-          "name": "Isabella",
+          "name": "Isabella Li",
           "email": "",
-          "discordUsername": "",
+          "discordUsername": "sparrowhalt",
           "discordId": ""
         }
       ]
@@ -204,9 +232,9 @@
       "assignees": [
         {
           "id": "josh-electrical-assignee",
-          "name": "Sohan",
+          "name": "Sohan Das",
           "email": "",
-          "discordUsername": "",
+          "discordUsername": ".math_lad",
           "discordId": ""
         }
       ]
@@ -221,9 +249,9 @@
       "assignees": [
         {
           "id": "josh-software-controls-assignee",
-          "name": "Samuel",
+          "name": "Samuel Mengistu",
           "email": "",
-          "discordUsername": "",
+          "discordUsername": "sam2mengis2",
           "discordId": ""
         }
       ]
@@ -238,9 +266,9 @@
       "assignees": [
         {
           "id": "comp-hardware-assignee",
-          "name": "Sanad",
+          "name": "Sanad Kadow",
           "email": "",
-          "discordUsername": "",
+          "discordUsername": "sanad.kadow7739",
           "discordId": ""
         }
       ]
@@ -255,16 +283,16 @@
       "assignees": [
         {
           "id": "comp-software-controls-assignee",
-          "name": "Marcellus",
+          "name": "Marcellus Remani",
           "email": "",
-          "discordUsername": "",
+          "discordUsername": "marce9118",
           "discordId": ""
         }
       ]
     },
     {
       "id": "49371dd3-3572-4846-959c-7b6806335613",
-      "role": "Software lead",
+      "role": "Software Lead",
       "description": "Controls, teleoperation, software integration",
       "teamId": "webots-chrc-team",
       "managerId": "webots-chrc-team-pm",
@@ -272,9 +300,9 @@
       "assignees": [
         {
           "id": "49371dd3-3572-4846-959c-7b6806335613-assignee",
-          "name": "Samuel",
+          "name": "Samuel Lamontagne",
           "email": "",
-          "discordUsername": "",
+          "discordUsername": "samdalamb",
           "discordId": ""
         }
       ]
