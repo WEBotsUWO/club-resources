@@ -1,22 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  Briefcase,
   Download,
   ExternalLink,
   Github,
   LockKeyhole,
   LogOut,
-  Palette,
-  Plus,
   Redo2,
   RefreshCw,
   Save,
   Trash2,
   Undo2,
-  Users,
   X,
 } from "lucide-react";
 import Chart from "./Chart";
+import Editor from "./Editor";
 import {
   connectEditor,
   loadSnapshot,
@@ -25,24 +22,29 @@ import {
 } from "./github";
 import {
   CLUB_LABELS,
-  LEVELS,
   REPOSITORY,
   chartPath,
+  chartValidationError,
+  readChart,
   clubFromPath,
-  descendants,
-  levelValue,
   siteRoot,
   validateChart,
+  validateDraft,
   type ChartData,
-  type Level,
-  type Person,
 } from "./model";
 
+const weBotsLogo = new URL("./assets/we-bots-mark.png", import.meta.url).href;
+const chrcLogo = new URL("./assets/chrc-logo.png", import.meta.url).href;
 const club = clubFromPath(window.location.pathname);
 const label = CLUB_LABELS[club];
 const root = siteRoot(window.location.pathname);
-const embed = new URLSearchParams(window.location.search).get("embed") === "1";
-const draftKey = `club-resources:${club}:draft-v1`;
+const params = new URLSearchParams(window.location.search);
+const embed = params.get("embed") === "1";
+const previewMode = params.get("preview") === "1";
+const previewSuffix = previewMode ? "?preview=1" : "";
+const previewKey = "club-resources:" + club + ":preview-v2";
+const draftKey =
+  "club-resources:" + club + (previewMode ? ":preview-draft-v2" : ":draft-v1");
 type Draft = { data: ChartData; baseSha: string };
 
 function exportData(data: ChartData) {
@@ -71,7 +73,9 @@ export default function App() {
   const [future, setFuture] = useState<ChartData[]>([]);
   const [chartVersion, setChartVersion] = useState(0);
   const generation = useRef(0);
+  const previewSource = useRef("");
   const dirty = Boolean(session && data && JSON.stringify(data) !== baseline);
+  const validationError = data ? chartValidationError(data) : "";
 
   function acceptData(next: ChartData, nextSha: string) {
     setData(next);
@@ -95,13 +99,32 @@ export default function App() {
       });
       if (!response.ok)
         throw new Error("The published chart could not be loaded.");
-      const next: unknown = await response.json();
-      validateChart(next);
+      const next = readChart(await response.json());
+      let displayed = next;
+      if (previewMode) {
+        previewSource.current = JSON.stringify(next);
+        try {
+          const saved = JSON.parse(localStorage.getItem(previewKey) || "null");
+          if (
+            typeof saved?.source === "string" &&
+            JSON.stringify(readChart(JSON.parse(saved.source))) ===
+              previewSource.current
+          )
+            displayed = readChart(saved.data);
+        } catch {
+          /* Invalid preview storage cannot replace the source chart. */
+        }
+      }
       if (generation.current !== current) return;
-      acceptData(next, "");
+      acceptData(displayed, previewMode ? "local-preview" : "");
       fallback = true;
     } catch {
       /* The repository can still serve the current chart. */
+    }
+    if (previewMode) {
+      if (!fallback)
+        setError("The local preview could not be loaded. Try reloading.");
+      return;
     }
     try {
       const snapshot = await loadSnapshot(club);
@@ -155,14 +178,21 @@ export default function App() {
     setError("");
     ++generation.current;
     try {
-      const connected = await connectEditor(club, token.trim());
+      if (previewMode && !data) throw new Error("Wait for the chart to load.");
+      const connected = previewMode
+        ? {
+            session: { token: "", login: "Local preview" },
+            snapshot: { data: data!, sha: "local-preview" },
+          }
+        : await connectEditor(club, token.trim());
       let draft: Draft | null = null;
       try {
         const raw = localStorage.getItem(draftKey);
         if (raw) {
           const parsed = JSON.parse(raw) as Draft;
-          validateChart(parsed.data);
-          if (typeof parsed.baseSha === "string") draft = parsed;
+          const recovered = readChart(parsed.data, true);
+          if (typeof parsed.baseSha === "string")
+            draft = { data: recovered, baseSha: parsed.baseSha };
         }
       } catch {
         /* An invalid saved draft cannot replace a validated tree. */
@@ -181,6 +211,12 @@ export default function App() {
 
   function change(next: ChartData) {
     if (!data || !session || busy) return;
+    try {
+      validateDraft(next);
+    } catch (cause) {
+      setError((cause as Error).message);
+      return;
+    }
     setHistory((current) => [...current.slice(-79), data]);
     setFuture([]);
     setData(next);
@@ -193,12 +229,22 @@ export default function App() {
     setBusy(true);
     setError("");
     try {
-      const nextSha = await publishChart(club, data, sha, session.token);
+      validateChart(data);
+      const nextSha = previewMode
+        ? "local-preview"
+        : await publishChart(club, data, sha, session.token);
+      if (previewMode)
+        localStorage.setItem(
+          previewKey,
+          JSON.stringify({ source: previewSource.current, data }),
+        );
       setSha(nextSha);
       setBaseline(JSON.stringify(data));
       setSavedDraft(null);
       setNotice(
-        "Published. The shared chart is updated; the hosted backup will follow shortly.",
+        previewMode
+          ? "Preview saved in this browser. Nothing was published."
+          : "Saved to GitHub. The shared chart is updated; deployment of the hosted backup is pending.",
       );
     } catch (cause) {
       setError((cause as Error).message);
@@ -215,7 +261,8 @@ export default function App() {
       )
     )
       return;
-    if (!session) {
+    if (!session || previewMode) {
+      setSavedDraft(null);
       void loadPublic();
       return;
     }
@@ -249,8 +296,10 @@ export default function App() {
     void loadPublic();
   }
 
-  const person =
-    data?.people.find((item) => item.id === selected) ?? data?.people[0];
+  const selectedNode =
+    data?.people.find((item) => item.id === selected) ??
+    data?.subteams.find((item) => item.id === selected) ??
+    data?.people[0];
   const editable = Boolean(session) && !embed;
 
   return (
@@ -260,8 +309,17 @@ export default function App() {
       {!embed && (
         <header className="topbar">
           <div className="brand-lockup">
-            <div className="brand-mark">
-              <Users size={22} />
+            <div
+              className={
+                club === "webots"
+                  ? "brand-mark brand-mark--webots"
+                  : "brand-mark"
+              }
+            >
+              <img
+                src={club === "webots" ? weBotsLogo : chrcLogo}
+                alt={label + " logo"}
+              />
             </div>
             <div>
               <p className="eyebrow">Club Resources</p>
@@ -271,13 +329,13 @@ export default function App() {
           <nav className="club-links" aria-label="Club resources">
             <a
               aria-current={club === "webots" ? "page" : undefined}
-              href={`${root}webots/org-structure/`}
+              href={root + "webots/org-structure/" + previewSuffix}
             >
-              WeBots
+              WE Bots
             </a>
             <a
               aria-current={club === "chrc" ? "page" : undefined}
-              href={`${root}chrc/org-structure/`}
+              href={root + "chrc/org-structure/" + previewSuffix}
             >
               CHRC
             </a>
@@ -287,11 +345,16 @@ export default function App() {
               <>
                 <button
                   className="primary-action"
-                  disabled={busy || !dirty}
+                  disabled={busy || !dirty || Boolean(validationError)}
+                  title={validationError || undefined}
                   onClick={publish}
                 >
                   <Save size={16} />
-                  {busy ? "Working..." : "Publish"}
+                  {busy
+                    ? "Working..."
+                    : previewMode
+                      ? "Save preview"
+                      : "Publish"}
                 </button>
                 <button
                   className="icon-button"
@@ -308,7 +371,8 @@ export default function App() {
                 className="edit-action"
                 onClick={() => {
                   setError("");
-                  setLoginOpen(true);
+                  if (previewMode) void login("");
+                  else setLoginOpen(true);
                 }}
               >
                 <LockKeyhole size={16} />
@@ -317,6 +381,30 @@ export default function App() {
             )}
           </div>
         </header>
+      )}
+      {previewMode && !embed && (
+        <div className="preview-banner">
+          <span className="preview-dot" />
+          Local preview{" "}
+          <span>Try the editor. Your changes stay in this browser.</span>
+          <button
+            disabled={busy}
+            onClick={() => {
+              if (
+                dirty &&
+                !window.confirm("Discard your preview changes and reset?")
+              )
+                return;
+              localStorage.removeItem(previewKey);
+              localStorage.removeItem(draftKey);
+              setSession(null);
+              setSavedDraft(null);
+              void loadPublic();
+            }}
+          >
+            Reset preview
+          </button>
+        </div>
       )}
       {(error || notice) && !loginOpen && (
         <div
@@ -337,6 +425,11 @@ export default function App() {
           </button>
         </div>
       )}
+      {editable && validationError && (
+        <div className="status-banner is-error" role="alert">
+          Fix before publishing: {validationError}
+        </div>
+      )}
       {savedDraft && editable && (
         <div className="draft-banner">
           <span>
@@ -346,7 +439,7 @@ export default function App() {
           </span>
           <button
             className="edit-action"
-            disabled={savedDraft.baseSha !== sha}
+            disabled={busy || savedDraft.baseSha !== sha}
             onClick={() => {
               change(savedDraft.data);
               setSavedDraft(null);
@@ -366,6 +459,7 @@ export default function App() {
             className="icon-button"
             title="Discard saved draft"
             aria-label="Discard saved draft"
+            disabled={busy}
             onClick={() => setSavedDraft(null)}
           >
             <Trash2 size={16} />
@@ -381,15 +475,23 @@ export default function App() {
               </span>
               <span>
                 <strong>
-                  {data.people.filter((item) => item.name.trim()).length}
+                  {data.people.reduce(
+                    (count, item) =>
+                      count +
+                      item.assignees.filter((p) => p.name.trim()).length,
+                    0,
+                  )}
                 </strong>{" "}
-                assigned
+                people
               </span>
               <span>
                 <strong>
                   {data.people.filter((item) => item.hiring).length}
                 </strong>{" "}
                 hiring
+              </span>
+              <span>
+                <strong>{data.subteams.length}</strong> subteams
               </span>
               {editable && (
                 <span className="save-state">
@@ -407,7 +509,7 @@ export default function App() {
               selected={selected}
               onSelect={setSelected}
             />
-            {editable && person && (
+            {editable && selectedNode && (
               <aside className="inspector" aria-label="Org chart editor">
                 <div className="editor-actions">
                   <button
@@ -457,7 +559,8 @@ export default function App() {
                 <fieldset disabled={busy}>
                   <Editor
                     data={data}
-                    person={person}
+                    key={selectedNode.id}
+                    selected={selectedNode.id}
                     change={change}
                     select={setSelected}
                   />
@@ -492,292 +595,6 @@ export default function App() {
         />
       )}
     </main>
-  );
-}
-
-function Editor({
-  data,
-  person,
-  change,
-  select,
-}: {
-  data: ChartData;
-  person: Person;
-  change: (data: ChartData) => void;
-  select: (id: string) => void;
-}) {
-  const children = data.people.filter((item) => item.managerId === person.id);
-  const manager = data.people.find((item) => item.id === person.managerId);
-  const childIds = descendants(data.people, person.id);
-  const managers = data.people.filter(
-    (item) =>
-      item.id !== person.id &&
-      !childIds.has(item.id) &&
-      levelValue(item.level) > levelValue(person.level),
-  );
-  const levels = LEVELS.filter(
-    (level) =>
-      (!manager
-        ? level === "L6"
-        : levelValue(level) < levelValue(manager.level)) &&
-      children.every((child) => levelValue(child.level) < levelValue(level)),
-  );
-  const update = (patch: Partial<Person>) =>
-    change({
-      ...data,
-      people: data.people.map((item) =>
-        item.id === person.id ? { ...item, ...patch } : item,
-      ),
-    });
-  const add = () => {
-    if (person.level === "L1") return;
-    const id = crypto.randomUUID();
-    change({
-      ...data,
-      people: [
-        ...data.people,
-        {
-          id,
-          name: "",
-          role: "New role",
-          description: "",
-          discordUsername: "",
-          discordId: "",
-          email: "",
-          teamId: person.teamId,
-          level: `L${levelValue(person.level) - 1}` as Level,
-          managerId: person.id,
-          hiring: true,
-          seniorLeadership: false,
-        },
-      ],
-    });
-    select(id);
-  };
-  return (
-    <>
-      <section className="inspector-section">
-        <div className="section-heading">
-          <Briefcase size={17} />
-          <h2>Role & Person</h2>
-        </div>
-        <label>
-          <span>Role title</span>
-          <input
-            maxLength={100}
-            value={person.role}
-            onChange={(event) => update({ role: event.target.value })}
-          />
-        </label>
-        <label>
-          <span>Person's name</span>
-          <input
-            maxLength={80}
-            value={person.name}
-            placeholder="Unassigned"
-            onChange={(event) => update({ name: event.target.value })}
-          />
-        </label>
-        <label>
-          <span>Responsibilities</span>
-          <textarea
-            maxLength={240}
-            rows={2}
-            value={person.description}
-            onChange={(event) => update({ description: event.target.value })}
-          />
-        </label>
-        <label>
-          <span>Discord username</span>
-          <input
-            maxLength={80}
-            value={person.discordUsername}
-            placeholder="username"
-            onChange={(event) =>
-              update({ discordUsername: event.target.value })
-            }
-          />
-        </label>
-        <label>
-          <span>Discord user ID</span>
-          <input
-            inputMode="numeric"
-            maxLength={20}
-            value={person.discordId}
-            placeholder="Optional profile link ID"
-            onChange={(event) =>
-              update({ discordId: event.target.value.trim() })
-            }
-          />
-        </label>
-        <label>
-          <span>Email</span>
-          <input
-            type="email"
-            maxLength={254}
-            value={person.email}
-            onChange={(event) => update({ email: event.target.value.trim() })}
-          />
-        </label>
-        <div className="two-column-fields">
-          <label>
-            <span>Team</span>
-            <select
-              value={person.teamId}
-              onChange={(event) => update({ teamId: event.target.value })}
-            >
-              {data.teams.map((team) => (
-                <option key={team.id} value={team.id}>
-                  {team.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>Level</span>
-            <select
-              value={person.level}
-              disabled={!person.managerId}
-              onChange={(event) =>
-                update({ level: event.target.value as Level })
-              }
-            >
-              {levels.map((level) => (
-                <option key={level}>{level}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <label>
-          <span>Reports to</span>
-          <select
-            disabled={!person.managerId}
-            value={person.managerId || ""}
-            onChange={(event) => update({ managerId: event.target.value })}
-          >
-            {!person.managerId && <option value="">None - President</option>}
-            {managers.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.role} ({item.level})
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="toggle-grid">
-          <label className="switch-row">
-            <input
-              type="checkbox"
-              checked={person.hiring}
-              onChange={(event) => update({ hiring: event.target.checked })}
-            />
-            <span>Hiring</span>
-          </label>
-          <label className="switch-row">
-            <input
-              type="checkbox"
-              checked={person.seniorLeadership}
-              onChange={(event) =>
-                update({ seniorLeadership: event.target.checked })
-              }
-            />
-            <span>Senior leadership</span>
-          </label>
-        </div>
-        <div className="button-row">
-          <button
-            className="primary-action"
-            disabled={person.level === "L1"}
-            onClick={add}
-          >
-            <Plus size={16} />
-            Add report
-          </button>
-          <button
-            className="danger-action"
-            disabled={!person.managerId}
-            onClick={() => {
-              change({
-                ...data,
-                people: data.people
-                  .filter((item) => item.id !== person.id)
-                  .map((item) =>
-                    item.managerId === person.id
-                      ? { ...item, managerId: person.managerId }
-                      : item,
-                  ),
-              });
-              select(person.managerId!);
-            }}
-          >
-            <Trash2 size={16} />
-            Remove
-          </button>
-        </div>
-      </section>
-      <section className="inspector-section">
-        <div className="section-heading">
-          <Palette size={17} />
-          <h2>Departments</h2>
-        </div>
-        <div className="team-list">
-          {data.teams.map((team) => (
-            <div key={team.id} className="team-row">
-              <input
-                maxLength={60}
-                className="team-name-input"
-                aria-label={`${team.name} name`}
-                value={team.name}
-                onChange={(event) =>
-                  change({
-                    ...data,
-                    teams: data.teams.map((item) =>
-                      item.id === team.id
-                        ? { ...item, name: event.target.value }
-                        : item,
-                    ),
-                  })
-                }
-              />
-              <input
-                className="color-input"
-                type="color"
-                aria-label={`${team.name} color`}
-                value={team.color}
-                onChange={(event) =>
-                  change({
-                    ...data,
-                    teams: data.teams.map((item) =>
-                      item.id === team.id
-                        ? { ...item, color: event.target.value }
-                        : item,
-                    ),
-                  })
-                }
-              />
-            </div>
-          ))}
-        </div>
-        <button
-          className="secondary-action"
-          onClick={() =>
-            change({
-              ...data,
-              teams: [
-                ...data.teams,
-                {
-                  id: crypto.randomUUID(),
-                  name: "New department",
-                  color: "#67e8d1",
-                },
-              ],
-            })
-          }
-        >
-          <Plus size={16} />
-          Add department
-        </button>
-      </section>
-    </>
   );
 }
 

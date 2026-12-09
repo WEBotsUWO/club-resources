@@ -2,6 +2,7 @@ import {
   chartPath,
   REPOSITORY,
   validateChart,
+  readChart,
   type ChartData,
   type Club,
 } from "./model";
@@ -59,13 +60,13 @@ export async function loadSnapshot(club: Club, token = ""): Promise<Snapshot> {
     token,
   );
   if (
-    file.encoding !== "base64" ||
+    file?.encoding !== "base64" ||
     typeof file.content !== "string" ||
-    typeof file.sha !== "string"
+    typeof file.sha !== "string" ||
+    !file.sha
   )
     throw new Error("GitHub returned an unsupported chart file.");
-  const data: unknown = JSON.parse(decodeContent(file.content));
-  validateChart(data);
+  const data = readChart(JSON.parse(decodeContent(file.content)));
   return { data, sha: file.sha };
 }
 
@@ -97,13 +98,13 @@ export async function publishChart(
   const result = await request(`${API}/contents/${chartPath(club)}`, token, {
     method: "PUT",
     body: JSON.stringify({
-      message: `Update ${club === "chrc" ? "CHRC" : "WeBots"} organizational structure`,
+      message: `Update ${club === "chrc" ? "CHRC" : "WE Bots"} organizational structure`,
       content: encodeContent(`${JSON.stringify(data, null, 2)}\n`),
       sha,
       branch: "main",
     }),
   });
-  if (!result.content?.sha)
+  if (typeof result?.content?.sha !== "string" || !result.content.sha)
     throw new Error(
       "GitHub did not confirm the update. Check the repository before retrying.",
     );

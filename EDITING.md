@@ -1,36 +1,62 @@
-# Editing Names, Roles, and Teams
+# Editing the organization charts
 
-## First-Time Editor Setup
+## Try the preview
 
-1. Open the [WeBots chart](https://webotsuwo.github.io/club-resources/webots/org-structure/) or [CHRC chart](https://webotsuwo.github.io/club-resources/chrc/org-structure/).
+In a page with **?preview=1**, click **Edit chart** to try all editing features without a GitHub token. **Save preview** saves only in this browser. Nothing is published. **Reset preview** restores the local source chart.
+
+## Connect to the real editor
+
+1. Open the [WE Bots chart](https://webotsuwo.github.io/club-resources/webots/org-structure/) or [CHRC chart](https://webotsuwo.github.io/club-resources/chrc/org-structure/) without the preview parameter.
 2. Click **Edit chart**.
-3. Follow **Create editor token** to GitHub. Create a fine-grained personal access token with resource owner **WEBotsUWO**, repository access **Only select repositories > club-resources**, and repository permission **Contents: Read and write**. Set an expiration appropriate to your role. If the organization requests approval, an organization owner must approve the token.
-4. Paste the token into the chart's password field and click **Connect editor**.
+3. Follow **Create editor token**. Create a fine-grained personal access token with resource owner **WEBotsUWO**, repository access **Only select repositories > club-resources**, and repository permission **Contents: Read and write**. An organization owner may need to approve it.
+4. Paste the token into the password field and click **Connect editor**.
 
-The token is sent only to GitHub over HTTPS and held only in the current page's memory. It is not saved in local storage, session storage, the repository, or a URL. Closing or reloading the page requires connecting again. Do not share your token; each editor uses their own account and token.
+Each editor uses their own account and token. Tokens go only to GitHub over HTTPS and stay in page memory. They are never saved in browser storage, chart data, exports, the repository or a URL. Reconnect after closing or reloading.
 
-## Editing
+## Roles and reporting
 
-Select a card to edit its role title, person's name, responsibilities, Discord username, Discord user ID, email, department, level, manager, and tags. **Add report** creates a role beneath the selected person. **Remove** moves their direct reports to their manager. Undo and redo apply to your current editing session.
+Click a card or use **Jump to**. Edit its title, responsibilities, category and reporting relationship. Responsibilities appear when hovering over the role title.
 
-Names may be blank for unassigned roles. Hiring is an independent checkbox, so an assigned person can still be hiring for a replacement or additional support. Senior leadership shows a red Executive badge while retaining the department's color.
+Rows follow the reporting relationships automatically. Choose a role under **Reports to**, or select **Top-level role** to give it no manager. There are no rank labels or senior-executive flags. The President and Faculty Advisor remain separate top-level roles in the WE Bots chart.
 
-For a clickable Discord profile, enable Discord Developer Mode, then use **Copy User ID** on the person's profile and enter that ID. A username alone displays a copy-username icon because Discord profile URLs require a user ID. Email opens the visitor's email app. Enter only contact information intended to be public: both the chart and this repository are public.
+**Add report** creates a role beneath the selected role. **Add a top-level role** creates a role without a manager. A role cannot report to itself or its descendants; circular reporting is blocked. **Remove role** moves direct reports to its manager and keeps shared member bubbles connected. A top-level role with reports must have those reports reassigned before removal.
 
-Levels run from L6 (president) to L1. Every role must report to a higher-level role. A manager is chosen explicitly because several people can occupy the same level. Invalid level changes and reporting cycles are prevented.
+## Assign several people
 
-Click **Publish** when finished. This saves the current club's chart to GitHub for everyone. The other club's data is separate. Local drafts are saved automatically but are not public until published. Each update appears in the repository's history under the editor's GitHub account.
+In **People**, click **Add person** for each occupant. Each person has an independent name, email, Discord username and optional Discord user ID. Use the person's trash button to remove only that assignment. Removing every assignment leaves the position unassigned. All role cards use the same dimensions. Scroll inside a card's people list when it contains more names or longer names than fit at once; each person's contacts remain accessible.
 
-If another editor changes the same chart, publishing rejects the stale update. Export your draft, reload the latest chart, and reapply your changes. A failed publish keeps your draft. After reconnecting, a saved draft from the same published revision can be restored; older drafts can be exported without overwriting the latest chart.
+For a clickable Discord profile, enable Discord Developer Mode, copy the person's user ID and enter it. A username without an ID gets a copy button. Email links open the visitor's email app. Only include information intended to be public.
 
-## Who Can Edit
+The **Hiring for this role** checkbox gives the card a bright hiring badge and highlight. A position can already have people assigned while hiring for additional support.
 
-An organization or repository administrator manages access in [repository settings](https://github.com/WEBotsUWO/club-resources/settings/access). Grant **Write** access only to people or teams authorized to edit; ordinary members and visitors need no write access. Remove that access to revoke editing. Organization owners and repository administrators inherently retain administrative control.
+## Categories
 
-GitHub enforces permission on every publish request, even if someone changes the page code or URL. The editor's sign-in check uses repository write permission, and the publish request also needs a token with Contents write permission. A read-only token may pass the account check but cannot publish; GitHub rejects it. Protected branches or organization restrictions can also block publishing.
+Categories control names and colors for positions and member bubbles. Use **Add category**, rename it, change its color, and choose it in a role or subteam's **Category** field.
 
-Permissions apply to this entire repository, including both clubs. Separate club folders are not separate security boundaries. Grant access only to editors trusted with both charts. Use separate repositories or a server with per-club authorization if different editor lists become necessary.
+Click the category's trash button to remove it. If it is in use, first select a replacement category; all affected positions and bubbles move there together. Nothing is deleted from the chart. Unused categories can be removed immediately. Keep at least one category.
 
-The app has no server-side shared password and does not distribute a common admin token. Setup is a scoped GitHub token rather than a one-click social login.
+## Shared subteams
 
-References: [GitHub fine-grained tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens), [repository roles](https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/repository-roles-for-an-organization), [Contents API](https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents).
+Select a role and choose **Add subteam**. Give the bubble a name and category, then check one or more roles under **Led by**.
+
+A subteam is a small name-only member bubble, without positions, assignees, hiring flags or contact fields. Multiple leaders connect to the same bubble. For example, Operations, Partnerships and Social Media can all lead to **Business team members**. A bubble must retain at least one parent and cannot have children of its own.
+
+## Save, recover and publish
+
+Undo and redo apply to the current session. Export downloads chart JSON as a backup. Browser drafts save automatically, including unfinished fields. Invalid titles, names, categories or contacts show an error and disable Publish until corrected; publication never bypasses validation. Names are required only for entries added under People; remove an empty person entry to leave a role unassigned.
+
+Click **Publish** on a normal page when finished. **Saved to GitHub** confirms that the current club's JSON was committed. The other club's data is separate. The hosted fallback updates after the [Publish club resources workflow](https://github.com/WEBotsUWO/club-resources/actions/workflows/pages.yml) succeeds.
+
+Public readers normally load the latest validated GitHub data. During GitHub outages or rate limits they see the hosted fallback, which may be older if deployment failed. Ask a maintainer to inspect a failed run; do not undo legitimate roster changes to satisfy tests.
+
+If another editor changed the same file, publishing rejects your stale revision and keeps your draft. Export it, reload the latest chart, then reapply your changes. Drafts based on the current revision can be restored after reconnecting. Older drafts can be exported without overwriting newer published data. Old-format drafts retain their names and contacts when converted to the new format.
+
+## Permissions
+
+An organization or repository administrator manages access in [repository settings](https://github.com/WEBotsUWO/club-resources/settings/access). Grant Write access to authorized editors; visitors need no repository permission. Remove write access to revoke editing.
+
+GitHub enforces permission on every real publish request. A read-only token may pass the account permission check but cannot publish. Token expiry, organization approval, protected branches and organization restrictions can also block publishing.
+
+Repository access covers both clubs; folders are not separate security boundaries. Use a separate repository or server authorization if clubs eventually need distinct editor lists. Setup currently requires GitHub accounts and scoped tokens rather than one-click social login.
+
+The current limits are 500 roles, 20 people per role and 500 member bubbles.
