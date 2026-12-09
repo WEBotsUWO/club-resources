@@ -4,22 +4,22 @@
     {
       "id": "governance",
       "name": "WE Bots",
-      "color": "#ffb84d"
+      "color": "#7e0fe3"
     },
     {
       "id": "webots-business",
       "name": "Business",
-      "color": "#80d66b"
+      "color": "#ede32e"
     },
     {
       "id": "project-josh",
       "name": "Project JOSH",
-      "color": "#39c0ff"
+      "color": "#50e95b"
     },
     {
       "id": "webots-chrc-team",
       "name": "CHRC Robot Arm Build Team",
-      "color": "#ff8a5b"
+      "color": "#fa1616"
     }
   ],
   "subteams": [
